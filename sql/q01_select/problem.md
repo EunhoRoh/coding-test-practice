@@ -6,6 +6,8 @@ city가 대전인 회원의 member_id, name, joined_at을 조회하세요. 가�
 
 결과 칸(컬럼): member_id, name, joined_at
 
+SELECT member_id, name, joined_at WHERE city = '대전' ORDER BY joined_at, member_id ASCENDING, ASCENDING
+
 ## 테이블
 
 ```
