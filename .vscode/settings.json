@@ -1,0 +1,11 @@
+{
+    // VS Code로 coding_test_practice 폴더를 직접 열었을 때 쓰는 설정.
+
+    // ── [AI 인라인 자동완성 스위치] 지금: 꺼짐 ──
+    // 회색 글씨로 코드를 대신 써 주는 기능(Copilot, Codex 모델 등)을 이 폴더에서 끈다. 채팅 창은 그대로 쓸 수 있다.
+    // 시험장에는 없으니 코테 연습 중에는 꺼 두는 것을 권장.
+    // 켜려면: 아래 3줄을 선택하고 Ctrl+/ 를 눌러 맨 앞에 // 를 붙인 뒤 저장. 다시 끄려면 같은 3줄에서 Ctrl+/ 한 번 더.
+    "editor.inlineSuggest.enabled": false,
+    "github.copilot.enable": { "*": false },
+    "github.copilot.nextEditSuggestions.enabled": false
+}
