@@ -2,4 +2,4 @@
 SELECT member_id, name, joined_at 
 FROM members
 WHERE city = '대전' 
-ORDER BY joined_at, member_id;
+ORDER BY joined_at ASC, member_id ASC;
