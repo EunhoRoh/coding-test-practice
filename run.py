@@ -7,6 +7,7 @@
     python run.py review       → 오늘 다시 풀 문제 목록
     python run.py reset 3      → 알고리즘 3일차 다시 풀기 (지난 풀이 보관 후 빈 파일)
     python run.py reset sql 2  → SQL 2번 다시 풀기
+    python run.py pg 12906     → 프로그래머스에서 통과한 문제 기록 (이번 주 +2 등)
 
 전부 통과해서 기록되면 GitHub로 자동 커밋·푸시합니다 (AUTO_PUSH).
 """
@@ -29,6 +30,8 @@ ROOT = Path(__file__).resolve().parent
 LOG = ROOT / 'progress.csv'
 FIELDS = ['date', 'day', 'folder', 'help', 'round']
 GAPS = {'y': [1, 3, 7, 30], 'n': [7, 30]}   # 복습 간격(일)
+NOTES = ROOT / '오답노트.md'
+PG_URL = 'https://school.programmers.co.kr/learn/courses/30/lessons/'
 
 
 # ---------- 공통 ----------
@@ -85,7 +88,16 @@ def streak(rows):
 
 
 def label(key):
-    return f'SQL {key[1:]}번' if key.startswith('s') else f'{key}일차'
+    if key.startswith('s'):
+        return f'SQL {key[1:]}번'
+    if key.startswith('p'):
+        return f'프로그래머스 {key[1:]}'
+    return f'{key}일차'
+
+
+def order(key):
+    """알고리즘 → SQL → 프로그래머스 순서로 정렬"""
+    return ('sp'.find(key[0]) + 1 if key[0] in 'sp' else 0, int(key.lstrip('sp')))
 
 
 def due_reviews(rows):
@@ -102,7 +114,7 @@ def due_reviews(rows):
         when = dt.date.fromisoformat(rs[-1]['date']) + dt.timedelta(days=gaps[done])
         if when <= today:
             due.append((key, rs[0]['folder'], done + 2))
-    return sorted(due, key=lambda x: (x[0].startswith('s'), int(x[0].lstrip('s'))))
+    return sorted(due, key=lambda x: order(x[0]))
 
 
 def git(*args):
@@ -144,7 +156,7 @@ def record(key, folder, title):
     if rnd == 1:
         ans = input('힌트나 풀이를 봤나요? (y/n): ').strip().lower()
         help_ = 'y' if ans.startswith('y') else 'n'
-    write_row({'date': today, 'day': key, 'folder': folder.name, 'help': help_, 'round': rnd})
+    write_row({'date': today, 'day': key, 'folder': getattr(folder, 'name', folder), 'help': help_, 'round': rnd})
     rows = read_log()
     print(f'{rnd}회차 기록 완료. 지금까지 {len({r["day"] for r in rows})}문제, 연속 {streak(rows)}일째입니다.')
     auto_push(f'{label(key)} {title} ({rnd}회차)')
@@ -232,8 +244,28 @@ def review():
         return
     print('오늘 다시 풀 문제:')
     for key, folder, rnd in due:
+        if key.startswith('p'):
+            print(f'  {label(key)} {folder} ({rnd}회차)  →  {PG_URL}{key[1:]} 에서 코드를 지우고 다시 풀기, 통과하면 python run.py pg {key[1:]}')
+            continue
         cmd = f'reset sql {key[1:]}' if key.startswith('s') else f'reset {key}'
         print(f'  {label(key)} {folder} ({rnd}회차)  →  python run.py {cmd} 후 다시 풀기')
+
+
+# ---------- 프로그래머스에서 푼 문제 ----------
+def pg_title(n):
+    """오답노트.md의 '프로그래머스 12906 같은 숫자는 싫어' 같은 제목에서 이름을 찾습니다."""
+    if NOTES.exists():
+        m = re.search(rf'프로그래머스 {n} ([^\n(|·]+)', NOTES.read_text(encoding='utf-8'))
+        if m:
+            return m.group(1).strip()
+    return ''
+
+
+def record_pg(n, title=''):
+    """프로그래머스 사이트에서 통과한 문제를 기록합니다. 채점은 사이트가 했으니 여기서는 기록과 푸시만 합니다."""
+    title = title or pg_title(n)
+    print(f'프로그래머스 {n} {title}'.rstrip() + f'  ({PG_URL}{n})')
+    record(f'p{n}', title or f'programmers_{n}', title)
 
 
 def blank_args(folder):
@@ -304,5 +336,10 @@ if __name__ == '__main__':
             reset('algo', int(a[1]))
     elif a[0] == 'sql':
         grade_sql(int(a[1]))
+    elif a[0] == 'pg':
+        if len(a) < 2 or not a[1].isdigit():
+            print('사용법: python run.py pg 문제번호   (예: python run.py pg 12906)')
+        else:
+            record_pg(int(a[1]), ' '.join(a[2:]))
     else:
         grade(int(a[0]))
